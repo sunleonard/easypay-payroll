@@ -1,0 +1,184 @@
+<!-- templates/employee_form.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2>{% if employee %}Edit Employee{% else %}New Employee{% endif %}</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="employee_id" class="form-label">Employee ID *</label>
+                                <input type="text" class="form-control" id="employee_id" name="employee_id" 
+                                       value="{{ employee.employee_id if employee else '' }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="position" class="form-label">Position *</label>
+                                <input type="text" class="form-control" id="position" name="position" 
+                                       value="{{ employee.position if employee else '' }}" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="first_name" class="form-label">First Name *</label>
+                                <input type="text" class="form-control" id="first_name" name="first_name" 
+                                       value="{{ employee.first_name if employee else '' }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="mb-3">
+                                <label for="middle_initial" class="form-label">MI</label>
+                                <input type="text" class="form-control" id="middle_initial" name="middle_initial" 
+                                       value="{{ employee.middle_initial if employee else '' }}" maxlength="5">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="last_name" class="form-label">Last Name *</label>
+                                <input type="text" class="form-control" id="last_name" name="last_name" 
+                                       value="{{ employee.last_name if employee else '' }}" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="pay_type" class="form-label">Pay Type *</label>
+                        <select class="form-select" id="pay_type" name="pay_type" required onchange="togglePayFields()">
+                            <option value="">Select Pay Type</option>
+                            <option value="salary" {% if employee and employee.pay_type == 'salary' %}selected{% endif %}>Salary</option>
+                            <option value="wage" {% if employee and employee.pay_type == 'wage' %}selected{% endif %}>Wage</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="paygrade" class="form-label">Monthly Salary</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" class="form-control" id="paygrade" name="paygrade" 
+                                           step="0.01" value="{{ employee.paygrade if employee else '' }}"
+                                           onchange="calculateFromSalary()" oninput="calculateFromSalary()">
+                                </div>
+                                <small class="form-text text-muted">For salary employees - primary input</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="per_hour_rate" class="form-label">Hourly Rate</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" class="form-control" id="per_hour_rate" name="per_hour_rate" 
+                                           step="0.01" value="{{ employee.per_hour_rate if employee else '' }}"
+                                           onchange="calculateFromHourly()" oninput="calculateFromHourly()">
+                                </div>
+                                <small class="form-text text-muted">For wage employees - primary input</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>Calculation Formula:</strong><br>
+                        <span id="formula-text">Select pay type to see calculation formula</span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            {% if employee %}Update Employee{% else %}Create Employee{% endif %}
+                        </button>
+                        <a href="{{ url_for('employees') }}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let isCalculating = false; // Prevent circular calculations
+
+function togglePayFields() {
+    const payType = document.getElementById('pay_type').value;
+    const paygradeFiled = document.getElementById('paygrade');
+    const hourlyRateField = document.getElementById('per_hour_rate');
+    const formulaText = document.getElementById('formula-text');
+    
+    // Reset both fields
+    paygradeFiled.readOnly = false;
+    hourlyRateField.readOnly = false;
+    paygradeFiled.classList.remove('bg-light');
+    hourlyRateField.classList.remove('bg-light');
+    
+    if (payType === 'salary') {
+        // Salary is primary input, hourly is calculated
+        hourlyRateField.readOnly = true;
+        hourlyRateField.classList.add('bg-light');
+        paygradeFiled.required = true;
+        hourlyRateField.required = false;
+        formulaText.innerHTML = 'Hourly Rate = Monthly Salary ÷ 160 hours<br><small>(40 hours/week × 4 weeks/month)</small>';
+        calculateFromSalary();
+    } else if (payType === 'wage') {
+        // Hourly is primary input, salary is calculated
+        paygradeFiled.readOnly = true;
+        paygradeFiled.classList.add('bg-light');
+        hourlyRateField.required = true;
+        paygradeFiled.required = false;
+        formulaText.innerHTML = 'Monthly Salary = Hourly Rate × 160 hours<br><small>(40 hours/week × 4 weeks/month)</small>';
+        calculateFromHourly();
+    } else {
+        // No pay type selected
+        paygradeFiled.required = false;
+        hourlyRateField.required = false;
+        formulaText.innerHTML = 'Select pay type to see calculation formula';
+    }
+}
+
+function calculateFromSalary() {
+    if (isCalculating) return;
+    isCalculating = true;
+    
+    const payType = document.getElementById('pay_type').value;
+    if (payType === 'salary') {
+        const salary = parseFloat(document.getElementById('paygrade').value) || 0;
+        const hourlyRate = salary / 160; // 40 hours * 4 weeks
+        document.getElementById('per_hour_rate').value = hourlyRate.toFixed(2);
+    }
+    
+    isCalculating = false;
+}
+
+function calculateFromHourly() {
+    if (isCalculating) return;
+    isCalculating = true;
+    
+    const payType = document.getElementById('pay_type').value;
+    if (payType === 'wage') {
+        const hourlyRate = parseFloat(document.getElementById('per_hour_rate').value) || 0;
+        const salary = hourlyRate * 160; // 40 hours * 4 weeks
+        document.getElementById('paygrade').value = salary.toFixed(2);
+    }
+    
+    isCalculating = false;
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    togglePayFields();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>Bonuses for {{ employee.full_name }}</h2>
+                <p class="text-muted">Employee ID: {{ employee.employee_id }}</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('new_bonus', id=employee.id) }}" class="btn btn-success">
+                    <i class="fas fa-plus me-2"></i>Add Bonus
+                </a>
+                <a href="{{ url_for('employees') }}" class="btn btn-secondary">Back to Employees</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Bonus Type</th>
+                                <th>Amount</th>
+                                <th>Description</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for bonus in employee.bonuses %}
+                            <tr>
+                                <td>{{ bonus.date_granted.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ bonus.bonus_type }}</td>
+                                <td>${{ "%.2f"|format(bonus.amount) }}</td>
+                                <td>{{ bonus.description or '-' }}</td>
+                                <td>
+                                    <button class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No bonuses found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

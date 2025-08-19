@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2>Import Time Data</h2>
+        <p class="lead">Import employee login/logout data from CSV files</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5>CSV Format Requirements</h5>
+            </div>
+            <div class="card-body">
+                <p>Your CSV file should have the following columns:</p>
+                <ul>
+                    <li><strong>employee_id</strong> - Employee ID</li>
+                    <li><strong>date</strong> - Date (YYYY-MM-DD format)</li>
+                    <li><strong>login</strong> - Login time (HH:MM format)</li>
+                    <li><strong>logout</strong> - Logout time (HH:MM format)</li>
+                    <li><strong>project</strong> - Project name (optional)</li>
+                </ul>
+                
+                <h6>Example:</h6>
+                <pre class="bg-light p-3">
+                    employee_id,date,login,logout,project
+                    EMP001,2024-01-15,08:00,17:00,Project A
+                    EMP001,2024-01-16,08:30,18:00,Project B
+                    EMP002,2024-01-15,09:00,17:30,
+                </pre>
+                
+                <form method="POST" enctype="multipart/form-data" class="mt-4">
+                    <div class="mb-3">
+                        <label for="csv_file" class="form-label">Select CSV File</label>
+                        <input type="file" class="form-control" id="csv_file" name="csv_file" accept=".csv" required>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>Import Data
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
